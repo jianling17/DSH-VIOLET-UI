@@ -1,0 +1,125 @@
+import {withEdge} from './edge.mjs';
+import assert from 'node:assert/strict';
+const file=process.argv[2]||'preview.html';
+await withEdge(async({open,resize,evaluate,send,problems})=>{
+  let count=0;
+  function check(b,name){assert.ok(b,name);count++}
+  await resize(1370,920);await open(file,'#inline');
+  const exec=cmd=>evaluate("(()=>{const $=s=>document.querySelector(s), d=s=>$('#dock').firstChild?.shadowRoot?.querySelector(s), p=s=>$('#panel').firstChild?.shadowRoot?.querySelector(s);"+cmd+"})()");
+  const expect=async(cmd,msg)=>check(await exec('return '+cmd),msg);
+  const click=expr=>exec(expr+'.click()');
+  const choose=key=>exec("$('#scenario').value='"+key+"';$('#scenario').dispatchEvent(new Event('change'))");
+  await expect("d('#rows').children.length===3 && !d('#drawer').hidden",'3 rows');
+  await click("d('#fold')");
+  await expect("d('#drawer').hidden && d('.icons').children.length===3",'fold');
+  await click("d('#switch')");
+  await expect("!$('#right').hidden && p('#rows').children.length===3",'side');
+  await expect("d('.icon').style.cssText===p('.icon').style.cssText",'stable icon');
+  await click("p('#inline')");
+  await expect("$('#right').hidden && !d('#drawer').hidden",'switch back');
+  await click("d('#switch')");
+  await expect("!$('#right').hidden && d('#drawer').hidden",'open again');
+  await exec("p('input').focus();p('input').value='csv';p('input').dispatchEvent(new Event('input'))");
+  await expect("p('#rows').querySelectorAll('div[role=listitem]:not([hidden])').length===1",'search');
+  await choose('pending');
+  await expect("p('.waiting').textContent==='待响应' && d('.waiting') && $('#panel').firstChild.shadowRoot.activeElement===p('input')",'status and focus');
+  await expect("$('#history .team')?.textContent.includes('！')&&$('#history .team')?.getAttribute('aria-label').includes('1 待响应')",'rail waiting');
+  await choose('interrupted');
+  await expect("p('.interrupted').textContent==='未正常结束' && !p('.waiting')",'cancel');
+  await click("p('#filter')");
+  await expect("!p('.empty').hidden",'filter');
+  await click("p('#filter')");
+  await exec("p('input').value='';p('input').dispatchEvent(new Event('input'))");
+  await click("p('button.row')");
+  await expect("!$('#detail').hidden && $('#detail').textContent.includes('记录流程')",'open');
+  await click("$('#back')");
+  await choose('settled');
+  await expect("p('#rows').querySelectorAll('.done').length===3 && !p('.live') && $('#result table')",'settled');
+  await choose('many');
+  await expect("d('.extra').textContent==='+6' && p('#rows').children.length===12",'overflow');
+  await expect("$('#history .team')?.textContent.trim()==='12'&&$('#history .team').children.length===3",'rail limit');
+  await click("$('#theme')");
+  await expect("$('#dock').firstChild.hasAttribute('dark') && $('#panel').firstChild.hasAttribute('dark')",'theme');
+  await choose('empty');
+  await expect("$('#dock').firstChild.hidden && !p('.empty').hidden && !p('.row')",'clear');
+  await click("$('#close')");
+  await expect("!p('#drawer') && $('#right').hidden",'unmount');
+  await click("$('#new')");
+  await expect("!$('#welcome').hidden",'new');
+  await exec("document.querySelector('textarea').value='<img src=x onerror=alert(1)>';$('#send').click()");
+  await expect("!$('#request img') && $('#request').textContent.startsWith('<img')",'literal user text');
+  await click("$('#history button:nth-child(2)')");
+  await expect("d('#rows').textContent.includes('弱网') && !d('#rows').textContent.includes('记录流程')",'switch');
+  await exec("d('#fold').click();d('#fold').focus()");
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  await expect("d('#drawer').hidden",'escape');
+  await click("$('#reset')");
+  await expect("!document.body.hasAttribute('data-ds-dark-theme') && $('#title').textContent.includes('血压')",'reset');
+  await choose('pending');
+  await expect("!$('[data-vh-mail]').hidden && $('[data-vh-mail]').dataset.vhMailState==='waiting'",'letter waits');
+  await click("$('[data-vh-mail]')");
+  await evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))');
+  await expect("d('[data-located]')?.textContent.includes('待响应') && d('.row:focus')===d('[data-located]') && $('#right').hidden",'locate without action');
+  await choose('interrupted');await expect("!d('[data-located]') && $('[data-vh-mail]').dataset.vhMailState==='stopped'",'clear changed target');
+  await choose('settled');await expect("$('[data-vh-mail]').dataset.vhMailState==='delivered'",'letter ends');
+  await choose('empty');await expect("$('[data-vh-mail]').hidden",'no stale letter');
+  await choose('running');
+  await click("$('#new')");
+  await expect("$('[data-vh-mail]').hidden && !$('[data-vh-mail]').textContent.trim()",'blank session no state');
+  await click("$('#recent')");
+  await expect("$('[data-vh-mail]').dataset.vhMailState==='writing'",'new session resumed');
+  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+  await choose('pending');
+  await expect("getComputedStyle($('.vh-glint')).animationName==='none' && getComputedStyle($('.vh-flap-up')).transitionDuration==='0s'",'reduced motion');
+  await send('Emulation.setEmulatedMedia',{features:[]});
+  const stress=await evaluate(`(async()=>{
+    const slot=document.createElement('div');
+    slot.style.width='340px';document.body.append(slot);
+    const widget=mount(slot,{openPanel:()=>{throw Error('absent')}});
+    const a={id:'a',mode:'one-shot',label:'<b>😀</b>',phase:'运行中',duration:20,since:Date.now()};
+    const b={id:'b',mode:'one-shot',label:'test',phase:'待确认'};
+    widget.update([a,b]);
+    const s=slot.firstChild.shadowRoot;
+    const icon=s.querySelector('.row .icon');
+    s.querySelector('#switch').click();await Promise.resolve();
+    const fallback=!s.querySelector('#drawer').hidden&&!s.querySelector('#notice').hidden;
+    widget.update([b,{...a,phase:'未正常结束'}]);
+    const same=s.querySelectorAll('.row .icon')[1]===icon;
+    const escaped=!s.querySelector('bdi b')&&s.querySelector('#rows').textContent.includes(a.label);
+    widget.update(Array.from({length:80},(_,i)=>({...b,id:String(i),label:'超长字段'.repeat(35)})));
+    const scroll=s.querySelector('#drawer');
+    scroll.scrollTop=300;
+    const records=Array.from({length:80},(_,i)=>({...b,id:String(i),label:'超长字段'.repeat(35),phase:'本轮结束'}));
+    widget.update(records);
+    const stable=scroll.scrollTop===300;
+    const actual=()=>[...s.querySelectorAll('.icons span')].filter(n=>n.offsetWidth>0).reduce((sum,n)=>sum+(n.matches('.extra')?Number(n.textContent):Number(n.matches('.icon'))),0);
+    const narrow=actual()===80;
+    slot.style.width='640px';
+    const wide=actual()===80;
+    widget.update(records.slice(0,4));slot.style.width='353px';
+    const four=actual()===4;
+    slot.style.width='280px';
+    const tiny=s.querySelector('#total').textContent==='4 个子智能体'&&[...s.querySelectorAll('.extra')].every(n=>n.offsetWidth===0);
+    widget.dispose();slot.remove();
+    return {fallback,same,escaped,stable,narrow,wide,four,tiny};
+  })()`);
+  for(const [name,result] of Object.entries(stress))check(result,'stress: '+name);
+  for(const [w,h] of [[1920,1030],[1440,900],[1280,720],[1070,690],[920,720],[760,685],[640,750],[390,844],[320,660]]){
+    await resize(w,h);
+    for(const hash of ['letter','inline','panel-dark']){
+      await open(file,'#'+hash);
+      const out=await exec(`const rect=s=>$(s).getBoundingClientRect();
+        const inView=el=>el.width>0&&el.left>=-1&&el.right<=innerWidth+1&&el.top>=-1&&el.bottom<=innerHeight+1;
+        const right=!$('#right').hidden,show=rect('#column').width>0;
+        return {width:document.documentElement.scrollWidth<=innerWidth,send:!show||inView(rect('#send')),
+                panel:!right||inView(rect('#close'))&&(!show||rect('#column').right<=rect('#right').left+.1),
+                noOverlap:$('#welcome').hidden||rect('.letter').right<=rect('.art').left+12||rect('.letter').top>=rect('.art').bottom-1,
+                controls:!show||$('#dock').firstChild.hidden||d('.bar').scrollWidth<=d('.bar').clientWidth+1,
+                fit:!right||$('#right').scrollWidth<=$('#right').clientWidth+1}`);
+      for(const [name,b] of Object.entries(out))check(b,[hash,w,h,name].join(' '));
+    }
+  }
+  check(!problems.length,'no browser exceptions');
+  console.log('PASS '+count+' checks (9 viewport sizes, 3 layouts, interaction and state)');
+});

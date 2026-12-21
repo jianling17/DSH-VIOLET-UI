@@ -1,0 +1,21 @@
+# Personal builds, screenshots and ephemeral host fixtures are never source.
+Violet-Personal-*/
+Violet-Preview/
+*Private*.html
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.zip
+*.asar
+*.moc3
+*.model3.json
+.env
+.env.*
+.local/
+__pycache__/
+node_modules/
+qa/vh-*/
+qa/local-registry-*/
+PROGRESS.md
+qa/edge-session-*/

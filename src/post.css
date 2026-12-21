@@ -1,0 +1,35 @@
+/* The envelope opens once when attention is needed. Never loop on a timer. */
+[data-vh-dispatch]{--vh-stock:#fffcf6;--vh-mail-ink:#674686;display:flex;justify-content:center;min-width:0}
+body[data-ds-dark-theme] [data-vh-dispatch]{--vh-stock:#2c273a;--vh-mail-ink:#dec4fc}
+[data-vh-dispatch] button[data-vh-mail],#nav [data-vh-dispatch] button[data-vh-mail]{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;
+  background:transparent;color:var(--vh-mail-ink);font:500 13px/1.5 "MiSans","Noto Sans SC","Microsoft YaHei UI",sans-serif;
+  letter-spacing:.02em;padding:1px 8px 2px;border:none;max-width:100%;width:auto;cursor:pointer;
+  border-radius:9px;transition:background-color .18s;
+}
+[data-vh-dispatch] [data-vh-mail][hidden],#nav [data-vh-dispatch] [data-vh-mail][hidden]{display:none!important}
+[data-vh-dispatch] [data-vh-mail] span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+[data-vh-dispatch] [data-vh-mail] svg{flex:none}
+[data-vh-dispatch] [data-vh-mail]:hover,#nav [data-vh-dispatch] [data-vh-mail]:hover{background:color-mix(in srgb,currentColor 8%,transparent)}
+[data-vh-dispatch] [data-vh-mail]:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+[data-vh-mail-state=waiting]{--vh-mail-ink:#885415}
+[data-vh-mail-state=stopped]{--vh-mail-ink:#9c344c}
+[data-vh-mail-state=delivered]{--vh-mail-ink:#126456}
+body[data-ds-dark-theme] [data-vh-mail-state=waiting]{--vh-mail-ink:#efc18c}
+body[data-ds-dark-theme] [data-vh-mail-state=stopped]{--vh-mail-ink:#ffafc6}
+body[data-ds-dark-theme] [data-vh-mail-state=delivered]{--vh-mail-ink:#8bd5c9}
+[data-vh-mail] :is(.vh-flap-up,.vh-glint){opacity:0}
+[data-vh-mail] .vh-flap-up{transform-origin:20px 14px;transform:scaleY(.15)}
+[data-vh-mail] .vh-flap-down{transform-origin:20px 14px}
+[data-vh-mail] .vh-glint{transform-origin:34px 6px}
+[data-vh-mail]:is(:hover,:focus-visible,[data-vh-mail-state=waiting],[data-vh-mail-state=stopped]) .vh-flap-up{transform:scaleY(1);opacity:1}
+[data-vh-mail]:is(:hover,:focus-visible,[data-vh-mail-state=waiting],[data-vh-mail-state=stopped]) :is(.vh-flap-down,.vh-wax){opacity:0;transform:scaleY(.1)}
+[data-vh-mail]:is(:hover,:focus-visible,[data-vh-mail-state=waiting],[data-vh-mail-state=stopped]) .vh-paper{transform:translateY(-7px)}
+[data-vh-mail-state=waiting] .vh-glint{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+  [data-vh-mail] :is(.vh-flap-up,.vh-flap-down,.vh-paper,.vh-wax){transition:opacity .18s ease,transform .32s cubic-bezier(.21,.74,.29,1)}
+  [data-vh-mail-state=waiting] .vh-glint{animation:vh-letter-glint .68s ease-out both}
+  @keyframes vh-letter-glint{0%{opacity:0;transform:scale(.15) rotate(-25deg)}60%{opacity:1;transform:scale(1.16)}100%{opacity:1;transform:scale(1)}}
+}
+@media(prefers-reduced-motion:reduce){[data-vh-dispatch] button[data-vh-mail]{transition:none!important}}
+@media(forced-colors:active){[data-vh-dispatch]{--vh-stock:Canvas}[data-vh-mail] svg{display:none}}

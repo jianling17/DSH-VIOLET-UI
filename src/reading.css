@@ -1,0 +1,62 @@
+/* Reading mode. Keep table semantics, native selection, keyboard scroll and code controls. */
+body[data-vh-letters] [data-chat-flow] {
+  --vh-page:var(--dsw-alias-bg-base);
+  --vh-pen:color-mix(in srgb,var(--vh-violet) 74%,var(--vh-ink));
+  --vh-wash:color-mix(in srgb,var(--vh-tint) 38%,var(--vh-page));
+  --vh-print:color-mix(in srgb,var(--vh-rule) 75%,var(--vh-page));
+}
+body[data-vh-letters] [data-chat-flow] :is(h1,h2,h3,h4){
+  text-wrap:pretty;
+  color:var(--vh-ink);font-weight:600;
+  letter-spacing:.01em;
+}
+body[data-vh-letters] [data-chat-flow] :is(h2,h3){
+  margin-block:1.28em .74em;
+}
+body[data-vh-letters] [data-chat-flow] blockquote{
+  border-inline-start:2px solid var(--vh-accent);padding-inline-start:14px;
+  color:color-mix(in srgb,var(--vh-ink) 84%,var(--vh-violet));
+}
+body[data-vh-letters] [data-chat-flow] .md-table-wide{
+  display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;
+  margin-inline:0;padding:0;overflow-x:auto;overscroll-behavior-x:contain;
+  scrollbar-width:thin;scrollbar-color:var(--vh-violet) transparent;
+  border-block:1px solid var(--vh-rule);
+}
+body[data-vh-letters] [data-chat-flow] .md-table-wide:focus-visible{
+  outline:2px solid var(--vh-violet);outline-offset:2px
+}
+body[data-vh-letters] [data-chat-flow] .md-table-wide > table{
+  width:100%;max-width:none;table-layout:auto;margin:0;
+  border-spacing:0;
+}
+body[data-vh-letters] [data-chat-flow] .md-table-wide > table > :is(thead,tbody) > tr > :is(th,td){
+  font-size:max(13px,calc(var(--dsh-content-font-size,14px) - .5px));
+  line-height:1.68;
+  white-space:normal;word-break:normal;overflow-wrap:anywhere;
+  min-width:5.2em;max-width:none;text-wrap:pretty;
+  padding:9px clamp(7px,1.7cqw,15px);
+  border-color:var(--vh-print);vertical-align:top;
+}
+body[data-vh-letters] [data-chat-flow] .md-table-wide table tr > :is(th,td):first-child{min-width:3.2em}
+body[data-vh-letters] [data-chat-flow] .md-table-wide table thead tr th{
+  font-weight:600;color:var(--vh-pen);background:var(--vh-wash);border-color:var(--vh-rule)
+}
+body[data-vh-letters] [data-chat-flow] .md-table-wide tbody tr:last-child td{border-bottom:0}
+body[data-vh-letters] [data-chat-flow] .md-table-wide tbody tr:hover td{background-color:var(--vh-wash)}
+body[data-vh-letters] [data-chat-flow] :is(p,li,td) > code{
+  display:inline;
+  white-space:pre-wrap;word-break:normal;overflow-wrap:anywhere;
+  color:var(--vh-pen);background:var(--vh-wash);border-color:var(--vh-rule);
+  padding:1px 4px;border-radius:5px;box-decoration-break:clone
+}
+body[data-vh-letters] [data-chat-flow] pre code {
+  font-size:max(12.5px,calc(var(--dsh-content-font-size,14px) - 1px));
+  line-height:1.65;
+}
+body[data-vh-letters] [data-chat-flow] [data-code-block-banner]{
+  color:var(--vh-pen);font-size:max(12px,calc(var(--dsh-content-font-size-secondary,13px) - 1px));
+  border-bottom:1px solid var(--vh-print);
+}
+body[data-vh-letters] [data-chat-flow] p{ text-wrap:pretty }
+body[data-vh-letters] [data-chat-flow] [data-message-bubble]{overflow-wrap:anywhere}

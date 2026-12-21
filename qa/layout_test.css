@@ -1,0 +1,7 @@
+/* Only the synthetic chat text uses this file. DSH supplies the editor, rail, tabs and layout. */
+html,body,#sandbox{height:100%;width:100%;padding:0;margin:0}
+body {font:14px/1.6 'Microsoft YaHei UI',sans-serif;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary)}
+#root,#report{display:none}
+:is(#lab-text,#lab-child){width:calc(100% - 54px);max-width:800px;margin:32px auto;padding-bottom:12px;line-height:1.8}
+:is(#lab-text,#lab-child) [data-message-bubble]{padding:12px 19px;width:fit-content;max-width:88%;margin:0 0 32px auto}
+:is(#lab-text,#lab-child) .text-meta{color:var(--dsw-alias-label-tertiary);font-size:13px}

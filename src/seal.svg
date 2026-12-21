@@ -1,0 +1,12 @@
+<svg viewBox="0 0 48 60" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="gold" y2="1" x2=".45"><stop stop-color="#b78238"/><stop offset=".45" stop-color="#efd097"/><stop offset="1" stop-color="#9e7139"/></linearGradient>
+<linearGradient id="gem" x2=".66" y2="1"><stop stop-color="#8beacb"/><stop offset=".4" stop-color="#137b79"/><stop offset="1" stop-color="#15345b"/></linearGradient></defs>
+<path d="M18 36 7 56l10-4 4 7 4-20 6 19 4-8 8 4-13-20" fill="#76559d"/>
+<g fill="none" stroke="url(#gold)" stroke-width="1.6">
+<path d="M24 1c4 9 15 5 14 16 7 2 7 8 3 12 2 8-6 9-9 12l-8 6-8-6c-3-3-11-4-9-12-4-4-4-10 3-12C9 6 20 10 24 1Z"/>
+<path d="M22 39C11 38 4 21 1 14c6 1 8 6 11 8m14 17c11-1 18-18 21-25-6 1-8 6-11 8M19 7l5 4 5-4"/>
+<ellipse cx="24" cy="24" rx="12.5" ry="17" fill="#3d3055"/>
+<ellipse cx="24" cy="24" rx="10" ry="14" fill="url(#gem)" stroke-width="2.5"/></g>
+<path d="m24 11 6 7-3 14-6 4-5-13 3-8Z" fill="#74c9b2" opacity=".38"/>
+<ellipse cx="21.6" cy="17.5" rx="2.4" ry="4.2" fill="white" transform="rotate(30 22 18)" opacity=".67"/>
+<path d="m29 22 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z" fill="white" opacity=".9"/></svg>

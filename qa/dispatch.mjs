@@ -1,0 +1,95 @@
+import {withEdge} from './edge.mjs';
+import assert from 'node:assert/strict';
+const file=process.argv[2]||'preview.html';
+await withEdge(async({open,evaluate,resize,send,problems})=>{
+ let n=0;
+ function check(v,k){assert.ok(v,k);n++}
+ const exec=js=>evaluate("(async()=>{const $=s=>document.querySelector(s),d=$('#dock').firstChild.shadowRoot,p=$('#panel').firstChild?.shadowRoot,q=s=>p?.querySelector(s),s=q('input'),shown=()=>[...p.querySelectorAll('[role=listitem]:not([hidden]) .row')],tick=()=>new Promise(res=>requestAnimationFrame(()=>requestAnimationFrame(res)));"+js+"})()");
+ const key=async(k,c)=>{for(const type of ['keyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key:k,code:k,windowsVirtualKeyCode:c})};
+ await resize(1290,800);await open(file,'#dispatch-panel');
+ await exec("$('textarea').value='正在写信';s.focus();");
+ await key('ArrowDown',40);
+ check(await exec("return p.activeElement===shown()[0]"),'down enters the first row');
+ await key('End',35);
+ check(await exec("return p.activeElement===shown().at(-1)&&q('#rows').scrollTop>0&&s.getBoundingClientRect().top>0"),'last and pinned controls');
+ await key('Home',36);await key('ArrowUp',38);
+ check(await exec("return p.activeElement===s&&q('#rows').scrollTop<5"),'up to search');
+ const ime=await exec("s.dispatchEvent(new CompositionEvent('compositionstart'));s.value='pin';s.dispatchEvent(new InputEvent('input',{isComposing:true}));const k=new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true,composed:true,isComposing:true});s.dispatchEvent(k);const pure=shown().length===12&&p.activeElement===s&&!k.defaultPrevented&&!$('#right').hidden;s.value='资料';s.dispatchEvent(new CompositionEvent('compositionend'));return [pure,shown().length===1&&shown()[0].textContent.includes('资料')]");
+ check(ime[0],'IME composition does not filter');check(ime[1],'IME committed input filters');
+ await key('Escape',27);
+ check(await exec("return !$('#right').hidden&&s.value===''&&shown().length===12"),'ESC only clears search');
+ const values=await exec("return ['pending','filter','stopped','all'].map(id=>{q('#'+id).click();return shown().length})");
+ check(values.join()==='2,5,1,12','phase filters');
+ await exec("q('#pending').click();s.focus();s.value='#11';s.dispatchEvent(new Event('input'))");
+ check(await exec("return shown().length===1&&shown()[0].textContent.includes('记录核对')"),'stable index');
+ await key('Escape',27);
+ check(await exec("return !$('#right').hidden&&shown().length===2"),'preserve filter');
+ await key('Escape',27);
+ check(await exec("return !$('#right').hidden&&shown().length===12"),'reset filter');
+ await exec("q('#pending').click();s.value='#404';s.dispatchEvent(new Event('input'))");
+ check(await exec("return shown().length===0&&!q('#clear').hidden"),'zero results');
+ await exec("q('#clear').click()");
+ check(await exec("return shown().length===12&&p.activeElement===s"),'clear and focus');
+ await exec("q('#pending').click();s.value='#11';s.dispatchEvent(new Event('input'));q('#inline').click();await tick()");
+ check(await exec("return $('#right').hidden&&d.querySelector('[data-located]').textContent.includes('记录核对')&&$('textarea').value==='正在写信'"),'inline matching target + parent draft');
+ for(const id of ['08','11','08']){
+   await exec("$('[data-vh-mail]').click();await tick()");
+   check(await exec("return d.querySelector('[data-located]').textContent.includes('№ "+id+"')&&$('#right').hidden&&$('textarea').value==='正在写信'"),'cycle '+id);
+ }
+ await exec("d.querySelector('#fold').click();d.querySelector('#fold').focus()");
+ await key('ArrowUp',38);
+ check(await exec("return d.activeElement===d.querySelector('[role=listitem]:last-child .row')"),'open from keyboard');
+ await key('Escape',27);
+ check(await exec("return d.activeElement===d.querySelector('#fold')&&d.querySelector('#drawer').hidden"),'close inline');
+ const stress=await evaluate('('+probe.toString()+')()');
+ for(const [k,v] of Object.entries(stress))check(v,k);
+ check(!problems.length,'no exceptions');
+ console.log('PASS '+n+' dispatch checks (keyboard, composition events, state updates, widths, confirmation, focus)');
+});
+async function probe(){
+ const t={},view=document.createElement('div'),mem={};
+ view.style.cssText='position:fixed;inset:0 auto auto 0;width:300px;height:515px;z-index:32;background:white';
+ document.body.append(view);
+ let opened=0;
+ const parameters={memory:mem,title:'信件'.repeat(200),panel:true,onReturn(){return false},openChild(){return {confirm(){opened++}}}};
+ let w=mount(view,parameters);
+ const data=Array.from({length:80},(_,i)=>({id:'i'+i,mode:'continuable',label:'样本'+i+' · '+'中日文字と英文'.repeat(35)+' #11',phase:[7,10].includes(i)?'待响应':i===1?'未正常结束':'运行中',duration:28000,tokens:2030,canOpen:i!==0}));
+ w.update(data);
+ const root=()=>view.firstChild.shadowRoot,q=s=>root().querySelector(s);
+ const shown=()=>[...root().querySelectorAll('[role=listitem]:not([hidden]) .row')];
+ for(const width of [228,249,263,278,291,316,333,375,411,482,632]){
+   view.style.width=width+'px';
+   t['width '+width]=[view.firstChild,q('#drawer'),q('.toolbar'),q('.tabs'),q('#rows'),shown()[0],q('.mast')].every(el=>el.scrollWidth<=el.clientWidth+1);
+   t['clearance '+width]=q('#rows').clientHeight>=130&&q('input').getBoundingClientRect().right<=width;
+ }
+ view.style.width='323px';
+ q('input').value='#11';q('input').dispatchEvent(new Event('input'));
+ t.strict=shown().length===1&&shown()[0].title.includes('№ 11');
+ q('input').value='';q('input').dispatchEvent(new Event('input'));
+ q('#pending').click();
+ const first=shown()[0],next=shown()[1];first.focus();
+ const change=i=>{data[i]={...data[i],phase:'本轮结束'};w.update(data.slice())};
+ change(7);
+ t.next=shown().length===1&&root().activeElement===next;
+ change(10);
+ t.empty=shown().length===0&&root().activeElement===q('input')&&!q('#pending').hidden&&!q('#clear').hidden;
+ q('#clear').click();q('#stopped').click();
+ w.dispose();w=mount(view,parameters);w.update(data);
+ t.retained=shown().length===1&&q('#stopped').getAttribute('aria-pressed')==='true';
+ q('#all').click();
+ shown()[1].focus();w.update(data.slice().reverse());
+ t.stable=!!root().activeElement?.title.includes('№ 02');
+ const box=q('#rows');
+ const original=q('#rows').scrollTop;
+ const target=shown()[0];target.click();await Promise.resolve();
+ t.confirm=q('#dismiss')===root().activeElement&&q('#notice').getBoundingClientRect().bottom<=view.getBoundingClientRect().bottom+1&&!opened;
+ q('#dismiss').click();t.undo=root().activeElement===q('input')&&!opened;
+ const old=data.at(-1);target.click();await Promise.resolve();
+ data[data.length-1]={...old,mode:'one-shot'};w.update(data.slice().reverse());
+ q('#proceed').click();await Promise.resolve();
+ t.replaced=!opened&&q('#notice').textContent.includes('变更');
+ q('input').focus();w.update(data.slice());
+ t.noSteal=root().activeElement===q('input');
+ w.dispose();t.unmounted=!view.firstChild;view.remove();
+ return t;
+}
